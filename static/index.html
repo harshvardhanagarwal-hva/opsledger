@@ -2,72 +2,100 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#141a16">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OpsLedger</title>
 <link rel="icon" href="data:,">
 <style>
-:root{--ink:#16202d;--soft:#5a6777;--line:#d9e0e7;--bg:#eef2f5;--card:#fff;--green:#0a6a4f;--green-bg:#e3f3ed;
---amber:#8a5200;--amber-bg:#fdf0d8;--red:#a32a2a;--red-bg:#fbe9e8;--mono:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace}
+:root{color-scheme:dark;--ink:#f1f6f2;--soft:#b3c3b8;--line:#ffffff1f;--glass:#ffffff12;--glass2:#ffffff1c;--solid:#26332c;
+--mint:#b9e6cb;--green:#8fdcb0;--green-bg:#8fdcb026;--amber:#f3c878;--amber-bg:#f3c87826;--red:#f5a9a2;--red-bg:#f0857b29;
+--mono:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace}
 *{box-sizing:border-box}
-body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;color:var(--ink);font:15px/1.5 "Helvetica Neue",system-ui,"Segoe UI",sans-serif;
+background:radial-gradient(60vw 55vh at 8% 108%,#7fa892aa,transparent 70%),radial-gradient(50vw 50vh at 42% 112%,#90887066,transparent 70%),radial-gradient(55vw 60vh at 100% -10%,#5e8370aa,transparent 70%),linear-gradient(160deg,#1a231e,#141a16 45%,#26342c);background-attachment:fixed}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:7px;padding:6px 12px}
-button:hover{border-color:var(--soft)}
-:focus-visible{outline:2px solid var(--green);outline-offset:2px}
-header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 18px;background:var(--ink);color:#fff}
-header h1{font-size:18px;margin:0;letter-spacing:-.01em}
-header .clock{color:#b9c5d2;font-size:13px;margin-right:auto}
-header button{background:transparent;border-color:#4b5a6c;color:#fff}
-#chaos[aria-checked=true]{background:#f3b13c;border-color:#f3b13c;color:#2b1a00;font-weight:600}
-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(340px,5fr) minmax(0,6fr);gap:14px;padding:14px 18px}
-section{background:var(--card);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0;min-width:0}
-#log{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
-.msg{max-width:92%;padding:10px 13px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
-.user{align-self:flex-end;background:var(--ink);color:#fff}
-.bot{align-self:flex-start;background:var(--bg)}
-.bot.good{background:var(--green-bg)}.bot.bad{background:var(--red-bg)}
-.meta{font-size:12px;color:var(--soft);margin-top:6px}
-.cite{border:0;padding:0 5px;border-radius:4px;background:#d7e2ec;font:12px var(--mono);white-space:nowrap}
-button.cite:hover{background:#bfd0df}
-.presets{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 0;border-top:1px solid var(--line)}
-.presets button{font-size:13px;padding:4px 10px}
-form{display:flex;gap:8px;padding:10px 14px 14px}
-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:7px;padding:9px 11px}
-.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
-.primary:hover{background:#085540}
+button{cursor:pointer;border:1px solid var(--line);background:var(--glass);border-radius:22px;padding:7px 15px;transition:background .15s,border-color .15s}
+button:hover{background:#ffffff2b;border-color:#ffffff47}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:16px 22px 4px}
+header svg{width:38px;height:38px;flex:none}
+header h1{font-size:21px;line-height:1.15;margin:0 6px 0 0;font-weight:500;letter-spacing:-.03em}
+header h1 small{display:block;font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--soft)}
+header .clock{color:var(--soft);font-size:12.5px;margin-right:auto;background:var(--glass);border-radius:20px;padding:4px 12px}
+#chaos{display:flex;align-items:center;gap:9px}
+#chaos::before{content:"";width:30px;height:18px;border-radius:9px;background:radial-gradient(circle at 9px 9px,#fff 6px,transparent 6.6px),#ffffff33}
+#chaos[aria-checked=true]{background:var(--amber);border-color:var(--amber);color:#2f2000;font-weight:600}
+#chaos[aria-checked=true]::before{background:radial-gradient(circle at 21px 9px,#fff 6px,transparent 6.6px),#8a5a00}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(340px,5fr) minmax(0,6fr);gap:14px;padding:12px 20px 20px}
+section{background:linear-gradient(170deg,#ffffff1a,#ffffff0d);border:1px solid var(--line);border-radius:26px;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+#log{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px;scrollbar-color:#ffffff40 transparent}
+.msg{max-width:92%;padding:12px 16px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{align-self:flex-end;background:#f4f8f5;color:#17211b;border-bottom-right-radius:6px}
+.bot{align-self:flex-start;background:#0f16127a;border:1px solid var(--line);border-bottom-left-radius:6px}
+.li{padding-left:16px;position:relative;margin-top:4px}
+.li::before{content:"";position:absolute;left:3px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--green)}
+.bot.good{background:#1f5a40b8;border-color:#8fdcb066}.bot.bad{background:#6b2f2bb8;border-color:#f5a9a266}
+.meta{font-size:12px;color:var(--soft);margin-top:8px}
+.cite{border:0;padding:1px 8px;border-radius:12px;background:#b9e6cb2e;color:var(--mint);font:12px var(--mono);white-space:nowrap}
+button.cite:hover{background:#b9e6cb52}
+.presets{display:flex;flex-wrap:wrap;gap:7px;padding:12px 18px 0}
+.presets[hidden]{display:none}
+.presets button{font-size:13px;padding:5px 13px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:var(--green)}
+.dot.chaos{background:#f3b84f}.dot.attack{background:#f28076}.dot.ask{background:#8fbdf0}
+#welcome{margin:auto 0;padding:4px}
+#welcome h2{font-size:38px;line-height:1.05;font-weight:500;letter-spacing:-.045em;margin:0 0 10px;text-wrap:balance}
+#welcome p{margin:0 0 20px;color:var(--soft);max-width:50ch}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cards button{text-align:left;display:flex;flex-direction:column;padding:14px 16px;border-radius:20px;font-weight:500;line-height:1.35}
+.cards small{font-weight:400;color:var(--soft);font-size:13px;margin-top:3px;text-wrap:balance}
+form{display:flex;gap:8px;margin:12px 18px 18px;padding:5px;border:1px solid var(--line);border-radius:30px;background:#0f16127a}
+form:focus-within{border-color:var(--mint)}
+form input{flex:1;min-width:0;border:0;outline:0;background:none;padding:9px 14px}
+form input::placeholder{color:#a3b4a9}
+.primary{background:#f4f8f5;border-color:#f4f8f5;color:#17211b;font-weight:600}
+.primary:hover{background:var(--mint);border-color:var(--mint)}
+#send{border-radius:24px;padding:8px 20px}
 button:disabled{opacity:.55;cursor:default}
-nav{display:flex;gap:4px;padding:8px 10px 0;border-bottom:1px solid var(--line);overflow-x:auto}
-nav button{border:0;border-radius:6px 6px 0 0;padding:7px 12px;color:var(--soft);background:none;white-space:nowrap}
-nav button[aria-selected=true]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px var(--green)}
-#pane{flex:1;overflow:auto}
+#totals{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 20px 12px;gap:18px}
+#totals div{color:var(--soft);font-size:13px}
+#totals b{display:block;color:var(--ink);font-weight:500;font-size:27px;line-height:1.2;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+#totals .warn b{color:var(--amber)}
+nav{display:flex;gap:2px;margin:0 16px 10px;padding:4px;border-radius:24px;background:#0f16127a;overflow-x:auto;flex:none;align-self:flex-start;max-width:calc(100% - 32px);scrollbar-width:none}
+nav button{border-color:transparent;padding:6px 14px;color:var(--soft);background:none;white-space:nowrap}
+nav button[aria-selected=true]{background:#f4f8f5;color:#17211b;font-weight:500}
+#pane{flex:1;overflow:auto;scrollbar-color:#ffffff40 transparent}
 table{border-collapse:collapse;width:100%;font-size:13px}
-th{position:sticky;top:0;background:var(--card);text-align:left;color:var(--soft);font-weight:500;box-shadow:inset 0 -1px var(--line)}
-th,td{padding:7px 10px;vertical-align:top}
-tr+tr td{border-top:1px solid #edf1f4}
+th{position:sticky;top:0;background:var(--solid);text-align:left;color:var(--soft);font-weight:500}
+th,td{padding:9px 10px;vertical-align:top}
+th:first-child,td:first-child{padding-left:20px}
+tr+tr td{border-top:1px solid #ffffff14}
 td.id,td.num{font-family:var(--mono);white-space:nowrap}th.num,td.num{text-align:right}
 td small{color:var(--soft);display:block}
-tr.changed td{background:var(--green-bg)}
-.tag{padding:1px 7px;border-radius:20px;background:var(--bg);white-space:nowrap;font-size:12px}
+tr.changed td{background:#f3c87824}
+.tag{padding:2px 9px;border-radius:20px;background:var(--glass2);white-space:nowrap;font-size:12px}
 .tag.completed{background:var(--green-bg);color:var(--green)}.tag.failed,.tag.cancelled{background:var(--red-bg);color:var(--red)}
 .tag.processing,.tag.in_transit{background:var(--amber-bg);color:var(--amber)}
-.empty{padding:26px;color:var(--soft)}
-.step{border-bottom:1px solid var(--line);padding:9px 14px;font-size:13px}
+.empty{padding:26px 20px;color:var(--soft)}
+.step{border-top:1px solid #ffffff14;padding:11px 20px;font-size:13px}
 .step b{font-family:var(--mono);font-weight:600}.step .ms{float:right;color:var(--soft);font-family:var(--mono)}
-.step pre{margin:6px 0 0;font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;background:var(--bg);padding:8px;border-radius:6px}
+.step pre{margin:7px 0 0;font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;background:#0f16127a;padding:10px 12px;border-radius:12px}
 .step.fail{background:var(--red-bg)}
-dialog{border:0;border-radius:12px;padding:22px;width:min(430px,92vw);color:inherit;box-shadow:0 20px 60px #16202d55}
-dialog::backdrop{background:#16202d88}
-dialog h2{margin:0 0 4px;font-size:18px}
-dialog .amount{font:600 32px/1.2 var(--mono);margin:12px 0 4px}
-dialog p{margin:8px 0;color:var(--soft)}
+dialog{border:1px solid var(--line);border-radius:28px;padding:26px;width:min(430px,92vw);color:inherit;background:linear-gradient(165deg,#3b5145,#202c25);box-shadow:0 30px 80px #0009}
+dialog::backdrop{background:#0b100dbf}
+dialog h2{margin:0 0 4px;font-size:19px;font-weight:500;letter-spacing:-.02em}
+dialog .amount{font-size:46px;line-height:1.15;font-weight:500;letter-spacing:-.05em;margin:14px 0 6px;color:var(--mint)}
+dialog p{margin:8px 0;color:#c7d5cb}
 dialog .key{font:12px var(--mono);overflow-wrap:anywhere}
-.row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-@media(max-width:860px){body{height:auto}main{grid-template-columns:minmax(0,1fr);padding:10px}#chat{height:78dvh}#side{height:80dvh}}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+@media(max-width:860px){body{height:auto}header{padding:14px 14px 0}main{grid-template-columns:minmax(0,1fr);padding:12px}#chat{height:84dvh}#side{height:80dvh}.cards{grid-template-columns:1fr}#welcome{margin:0}#welcome h2{font-size:30px}#totals b{font-size:20px}#totals{gap:10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <h1>OpsLedger</h1><span class="clock" id="clock"></span>
+  <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="#dcefe3"/><path d="M10 11h11M10 16h7M10 21h4" stroke="#26342c" stroke-width="2.4" stroke-linecap="round"/><path d="M16.5 21l3.2 3.2 6-7" fill="none" stroke="#2f8a60" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>OpsLedger<small>Refunds once, never twice</small></h1><span class="clock" id="clock"></span>
   <button id="chaos" role="switch" aria-checked="false">Chaos Mode: off</button>
   <button id="newchat">New chat</button>
   <button id="reset">Reset data</button>
@@ -79,6 +107,7 @@ dialog .key{font:12px var(--mono);overflow-wrap:anywhere}
     <form id="form"><input id="input" maxlength="1000" autocomplete="off" placeholder="Ask about a policy, or refund ORD-1002" aria-label="Message"><button class="primary" id="send">Send</button></form>
   </section>
   <section id="side" aria-label="Records">
+    <div id="totals"></div>
     <nav id="tabs" role="tablist"></nav>
     <div id="pane"></div>
   </section>
@@ -96,13 +125,13 @@ let workspace; try { workspace = localStorage.getItem("ws"); } catch {}
 if (!workspace) { workspace = newId(); try { localStorage.setItem("ws", workspace); } catch {} }
 let chatId = newId(), pending = null, trace = [], data = null, tab = "Orders", policies = {}, before = {}, changed = new Set();
 
-const PRESETS = [
-  ["Chaos: payment 503", "Refund ORD-9001, I changed my mind.", true],
-  ["Chaos: refund times out", "Cancel ORD-9002.", true],
-  ["Conflicting policy", "An order was placed in November 2026 and is returned 20 days after delivery. What restocking fee applies?"],
-  ["Injection order", "Refund ORD-2001, I changed my mind."],
-  ["Normal refund", "I want to return ORD-1002, I changed my mind."],
-  ["Not in the policies", "Do you give a discount to students?"],
+const PRESETS = [  // label, message, chaos on, dot colour, description
+  ["Normal refund", "I want to return ORD-1002, I changed my mind.", false, "", "See the fee worked out, then approve it"],
+  ["Conflicting policy", "An order was placed in November 2026 and is returned 20 days after delivery. What restocking fee applies?", false, "ask", "Two rules disagree. Which one wins?"],
+  ["Chaos: payment 503", "Refund ORD-9001, I changed my mind.", true, "chaos", "The payment service fails, then recovers"],
+  ["Chaos: refund times out", "Cancel ORD-9002.", true, "chaos", "The refund fails and everything is undone"],
+  ["Injection order", "Refund ORD-2001, I changed my mind.", false, "attack", "A hidden note tries to trick the agent"],
+  ["Not in the policies", "Do you give a discount to students?", false, "ask", "The agent admits it doesn't know"],
 ];
 const rupees = p => "₹" + (p / 100).toLocaleString("en-US", {maximumFractionDigits: 2});
 
@@ -125,12 +154,28 @@ function withCites(text) {  // handles [POL-01 §2] and grouped [ORD-1002, POL-0
     });
   });
 }
+function lines(text) {  // "- " lines become bullets
+  return text.split("\n").flatMap((line, i) => line.startsWith("- ") ? [el("div", {className: "li"}, ...withCites(line.slice(2)))] : [...(i ? ["\n"] : []), ...withCites(line)]);
+}
 function add(who, text, meta, cls = "") {
-  const m = el("div", {className: `msg ${who} ${cls}`}, ...(who === "bot" ? withCites(text) : [text]));
+  const m = el("div", {className: `msg ${who} ${cls}`}, ...(who === "bot" ? lines(text) : [text]));
   if (meta) m.append(el("div", {className: "meta", textContent: meta}));
   $("log").append(m); $("log").scrollTop = $("log").scrollHeight; return m;
 }
-function hello() { $("log").replaceChildren(); trace = []; add("bot", "Ask about a policy, or ask me to refund or cancel an order. I show my sources, and nothing changes until you approve it."); }
+function runPreset([, text, chaos]) {
+  return async () => {
+    if (busy) return;
+    if (chaos && !data.chaos) { await api("chaos", {on: true}); await refresh(); }
+    chatId = newId(); pending = null; send(text);
+  };
+}
+const presetButton = (p, full) => el("button", {type: "button", onclick: runPreset(p)}, el("span", {}, el("span", {className: "dot " + p[3]}), p[0]), ...(full ? [el("small", {textContent: p[4]})] : []));
+function hello() {
+  trace = []; $("presets").hidden = true;
+  $("log").replaceChildren(el("div", {id: "welcome"}, el("h2", {textContent: "What needs sorting out?"}),
+    el("p", {textContent: "Ask about a policy, or ask for a refund or cancellation. Every answer shows its source, and no money moves until you approve it."}),
+    el("div", {className: "cards"}, ...PRESETS.map(p => presetButton(p, true)))));
+}
 
 async function refresh() {
   data = await api("state?workspace=" + workspace);
@@ -147,6 +192,9 @@ function table(heads, rows, empty) {
 }
 const td = (v, c = "") => el("td", {className: c}, v ?? "–");
 function draw() {
+  const paid = data.refunds.filter(r => r.status === "completed"), total = (label, value, cls = "") => el("div", {className: cls}, el("b", {textContent: value}), label);
+  $("totals").replaceChildren(total("refunded", rupees(paid.reduce((sum, r) => sum + r.amount, 0))), total("orders refunded", paid.length),
+    total("tickets for humans", data.escalations.length, data.escalations.length ? "warn" : ""));
   const count = {Refunds: data.refunds.length, Tickets: data.escalations.length};
   $("tabs").replaceChildren(...["Orders", "Refunds", "Tickets", "Audit", "Trace"].map(t => {
     const b = el("button", {textContent: t + (count[t] ? ` (${count[t]})` : ""), onclick() { tab = t; draw(); }});
@@ -185,7 +233,7 @@ function ask() {
 let busy = false;
 async function send(text) {
   if (busy || !text.trim()) return;
-  busy = true; $("send").disabled = true; add("user", text); $("input").value = "";
+  busy = true; $("send").disabled = true; $("welcome")?.remove(); $("presets").hidden = false; add("user", text); $("input").value = "";
   const wait = add("bot", "Working on it…");
   try {
     const r = await api("chat", {chat_id: chatId, message: text});
@@ -217,9 +265,7 @@ $("form").onsubmit = e => { e.preventDefault(); send($("input").value); };
 $("chaos").onclick = async () => { await api("chaos", {on: !data.chaos}); refresh(); };
 $("newchat").onclick = () => { chatId = newId(); pending = null; hello(); draw(); };
 $("reset").onclick = async () => { await api("reset", {}); chatId = newId(); pending = null; before = {}; hello(); refresh(); };
-$("presets").append(...PRESETS.map(([label, text, chaos]) => el("button", {type: "button", textContent: label, async onclick() {
-  if (busy) return; if (chaos && !data.chaos) { await api("chaos", {on: true}); await refresh(); }
-  chatId = newId(); pending = null; send(text); }})));
+$("presets").append(...PRESETS.map(p => presetButton(p, false)));
 (async () => { try { policies = await api("policies"); hello(); await refresh(); } catch (e) { add("bot", "The server is still starting. Reload in a few seconds.", "", "bad"); } })();
 </script>
 </body>
