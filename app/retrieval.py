@@ -22,6 +22,7 @@ class Section:
     title: str
     text: str
     links: list[str]     # sections that change or limit this one
+    overrides: str       # the general rule this section beats, or ""
     words: Counter = field(default_factory=Counter)
     grams: Counter = field(default_factory=Counter)
 
@@ -55,8 +56,9 @@ def load_sections() -> dict[str, Section]:
             heading, body = part.split("\n", 1)
             number, title = heading.split(" ", 1)
             links = re.findall(r"POL-\d\d §\d", " ".join(re.findall(r"^Links: (.*)$", body, re.M)))
-            text = re.sub(r"^Links: .*$", "", body, flags=re.M).strip()
-            s = Section(f"{doc_id} {number}", f"{doc_title}: {title}", text, links)
+            overrides = "".join(re.findall(r"^Overrides: (.*)$", body, re.M))
+            text = re.sub(r"^(Links|Overrides): .*$", "", body, flags=re.M).strip()
+            s = Section(f"{doc_id} {number}", f"{doc_title}: {title}", text, links, overrides)
             s.words, s.grams = Counter(tokens(s.title + " " + text)), Counter(grams(s.title + " " + text))
             sections[s.cite] = s
     return sections
@@ -125,9 +127,10 @@ def search(query: str, k: int = 3, mode: str | None = None) -> dict:
             fused[cite] += 1 / (60 + rank + 1)  # reciprocal rank fusion
     top = [c for c, _ in fused.most_common(k)]
     # A section that changes the top hit always comes along, so a conflict can't be missed.
-    linked = [c for c in (SECTIONS[top[0]].links if top else []) if c not in top]
+    related = SECTIONS[top[0]].links + [SECTIONS[top[0]].overrides] if top else []
+    linked = [c for c in related if c and c not in top]
     hits = [{"cite": c, "title": SECTIONS[c].title, "text": SECTIONS[c].text,
              "bm25": round(keyword[c], 2), "vector": round(vector.get(c, 0), 2),
-             "rrf": round(fused[c], 4), "linked": c in linked} for c in top + linked]
+             "rrf": round(fused[c], 4), "linked": c in linked, "overrides": SECTIONS[c].overrides} for c in top + linked]
     cover = round(coverage(query, [SECTIONS[c] for c in top], mode == "hybrid"), 2)
     return {"hits": hits, "coverage": cover, "weak_match": cover < 0.4}

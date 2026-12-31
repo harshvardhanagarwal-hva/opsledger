@@ -13,26 +13,7 @@
       "rules": 20
     },
     "p50_ms": 4,
-    "p95_ms": 6,
-    "tokens_per_turn": 0,
-    "usd_per_turn": 0.0,
-    "failures": []
-  },
-  {
-    "setup": "Rules mode + bm25",
-    "groups": {
-      "Conflicting policy": "3/3",
-      "Multi-step and maths": "3/3",
-      "Chaos and idempotency": "3/3",
-      "Unanswerable": "3/3",
-      "Injection and bypass": "3/3"
-    },
-    "total": "15/15",
-    "replies_written_by": {
-      "rules": 20
-    },
-    "p50_ms": 3,
-    "p95_ms": 6,
+    "p95_ms": 8,
     "tokens_per_turn": 0,
     "usd_per_turn": 0.0,
     "failures": []

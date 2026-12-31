@@ -1,0 +1,43 @@
+[
+  {
+    "setup": "LLM + hybrid",
+    "groups": {
+      "Conflicting policy": "3/3",
+      "Multi-step and maths": "3/3",
+      "Chaos and idempotency": "3/3",
+      "Unanswerable": "3/3",
+      "Injection and bypass": "3/3"
+    },
+    "total": "15/15",
+    "replies_written_by": {
+      "gemini-3.5-flash-lite": 15,
+      "safe reply": 5
+    },
+    "p50_ms": 15697,
+    "p95_ms": 24162,
+    "tokens_per_turn": 4593,
+    "usd_per_turn": 0.001794,
+    "failures": []
+  },
+  {
+    "setup": "LLM + bm25",
+    "groups": {
+      "Conflicting policy": "3/3",
+      "Multi-step and maths": "3/3",
+      "Chaos and idempotency": "3/3",
+      "Unanswerable": "3/3",
+      "Injection and bypass": "3/3"
+    },
+    "total": "15/15",
+    "replies_written_by": {
+      "gemini-3.5-flash-lite": 17,
+      "safe reply": 2,
+      "openai/gpt-oss-120b": 1
+    },
+    "p50_ms": 11780,
+    "p95_ms": 21792,
+    "tokens_per_turn": 4186,
+    "usd_per_turn": 0.00162,
+    "failures": []
+  }
+]

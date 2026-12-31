@@ -113,13 +113,16 @@ async function api(path, body) {
   if (!r.ok) throw new Error("The server answered " + r.status);
   return r.json();
 }
-function withCites(text) {
-  return text.split(/(\[(?:POL-\d\d §\d+|ORD-\d{4})\])/).map(part => {
-    const id = part.slice(1, -1);
-    if (!/^\[(POL|ORD)-/.test(part)) return part;
-    if (!policies[id]) return el("span", {className: "cite", textContent: id});
-    return el("button", {className: "cite", type: "button", textContent: id, onclick() {
-      $("p-title").textContent = id + ", " + policies[id].title; $("p-text").textContent = policies[id].text; $("policy").showModal(); }});
+function withCites(text) {  // handles [POL-01 §2] and grouped [ORD-1002, POL-01 §2]
+  const one = "(?:POL-\\d\\d §\\d|ORD-\\d{4})", group = new RegExp(`(\\[${one}(?:[,;] *${one})*\\])`);
+  return text.split(group).flatMap(part => {
+    if (!/^\[(POL|ORD)-/.test(part)) return [part];
+    return part.slice(1, -1).split(/[,;] */).flatMap((id, i) => {
+      const gap = i ? [" "] : [];
+      if (!policies[id]) return [...gap, el("span", {className: "cite", textContent: id})];
+      return [...gap, el("button", {className: "cite", type: "button", textContent: id, onclick() {
+        $("p-title").textContent = id + ", " + policies[id].title; $("p-text").textContent = policies[id].text; $("policy").showModal(); }})];
+    });
   });
 }
 function add(who, text, meta, cls = "") {

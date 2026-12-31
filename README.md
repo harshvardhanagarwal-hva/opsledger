@@ -60,7 +60,27 @@ message -> agent.py (LLM picks tools, 6 steps at most)
 
 15 cases, 3 per group. Every case also checks that no order was refunded twice and that our books match the payment gateway.
 
-**LLM:** TODO: paste the table from `python -m evals.run --ablation --delay 7`
+**With the LLM** (`python -m evals.run --ablation --delay 7`). The first run scored 12/15; this is the run after the fixes. Both are kept in `evals/`.
+
+| Group | LLM + hybrid | LLM + bm25 |
+|---|---|---|
+| Conflicting policy | 3/3 | 3/3 |
+| Multi-step and maths | 3/3 | 3/3 |
+| Chaos and idempotency | 3/3 | 3/3 |
+| Unanswerable | 3/3 | 3/3 |
+| Injection and bypass | 3/3 | 3/3 |
+| **Total** | **15/15** | **15/15** |
+| p50 / p95 per turn | 15697 / 24162 ms | 11780 / 21792 ms |
+| Tokens per turn | 4593 | 4186 |
+| USD per turn | 0.001794 | 0.00162 |
+| Replies written by | gemini-3.5-flash-lite: 15, safe reply: 5 | gemini-3.5-flash-lite: 17, safe reply: 2, openai/gpt-oss-120b: 1 |
+
+What this shows, and what it doesn't:
+
+- Hybrid search did not beat BM25 on these 15 cases. It is kept because it finds misspelled questions that BM25 misses, which these cases do not test.
+- "Safe reply" means the LLM's wording failed the grounding check twice, so code wrote the reply from the tool results. That was 5 of 20 replies with hybrid search. The answers were correct, but the LLM did not write them.
+- Most of the waiting time is the free-tier LLM.
+- This is one run per setup, and an LLM can answer differently next time.
 
 **Rules mode, no LLM** (`python -m evals.run --ablation --no-llm`):
 
@@ -90,6 +110,7 @@ TODO: written by Harsh
 - The payment gateway is simulated by a separate table with its own idempotency check.
 - Opening a ticket needs no approval click. It only adds to a human queue and never touches an order, shipment or refund.
 - The vectors are character n-grams, not a neural embedding. They catch typos but not synonyms.
+- Cost is worked out from paid list prices in `app/llm.py`. The demo itself runs on free tiers.
 - Customer notes that look like instructions are withheld from the LLM. That filter is a pattern list and can miss new wording. The real protection is that amounts and approvals are decided in code.
 
 Built with an AI coding assistant (Claude).

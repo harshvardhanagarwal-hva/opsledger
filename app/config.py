@@ -27,5 +27,3 @@ RETRIEVAL_MODE = os.getenv("RETRIEVAL_MODE", "hybrid")
 MAX_AGENT_STEPS = 6          # hard cap on LLM calls in one turn
 MAX_REFUND_ATTEMPTS = 3      # payment gateway tries before we compensate
 BACKOFF_SECONDS = float(os.getenv("BACKOFF_SECONDS", "0.4"))  # 0.4s, 0.8s
-PRICE_IN = float(os.getenv("PRICE_IN_PER_M") or 0)
-PRICE_OUT = float(os.getenv("PRICE_OUT_PER_M") or 0)

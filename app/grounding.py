@@ -19,8 +19,12 @@ def numbers(text: str) -> set[str]:
     return found
 
 
-def problems(reply: str, state: dict, user_text: str) -> list[str]:
-    """Empty list means every citation, number and claim is backed by evidence."""
+def problems(reply: str, state: dict, user_text: str, overrides: dict | None = None) -> list[str]:
+    """Empty list means every citation, number and claim is backed by evidence.
+
+    overrides maps a winning rule to the general rule it beats. A policy answer that
+    cites the winner must also cite the rule it beats, so the conflict is visible.
+    """
     issues = []
     cites, facts = state["cites"], " ".join(state["facts"])
     fact_numbers = numbers(facts)
@@ -38,6 +42,9 @@ def problems(reply: str, state: dict, user_text: str) -> list[str]:
             issues.append(f"These numbers are not in the evidence for that line: {', '.join(sorted(extra))}.")
         if numbers(line) and MONEY_OR_LIMIT.search(line) and not (cited or re.search(r"\[ORD-\d{4}\]", line)):
             issues.append(f"This line has a number but no [POL-xx §n] or [ORD-nnnn] citation: {line[:80]}")
+    for winner, general in (overrides or {}).items():
+        if winner in reply and general not in reply:
+            issues.append(f"{winner} overrides {general}. Say what the general rule is and cite [{general}] too.")
     if SAYS_DONE.search(reply) and not re.search(r'"status": "completed"|already been refunded', facts):
         issues.append("The reply says an action is done, but nothing has been executed. Proposals wait for approval.")
     return issues
