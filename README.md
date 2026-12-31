@@ -110,7 +110,13 @@ Rules mode was developed against these same 15 cases, so its score shows there a
 
 ## Post-mortem
 
-TODO: written by Harsh
+### Failure 1: switches_reason_halfway (fixed in app/tools.py)
+
+So what I can say about the first mistake is that AI was assuming things that it should not be assuming, because the customer never said that it was a broken item, but it assumed it to be broken, and then it offered to pay a higher amount, which will further lead to the loss of the company in the longer run. When the customer is not saying anything, the AI should treat it as a normal return, which it did not. Now, what our code does is it actually fixes one thing, is that it checks what the customer has actually told. If the customer has not told anything, then we block the AI's guess.
+
+### Failure 2: region_beats_general_fee (fixed in app/grounding.py)
+
+About the second mistake, I can say that when the AI was asked about is there a restocking fee on returns from Europe, then the AI said there is no fee. Well, if I go point by point, then it is the right answer. But actually, we have two rules. The normal rule says that there is a fee after 14 days, but the Europe rule says that there is no fee. So AI has acted smart, but I think we should provide them with both the information. What our code does right now is it checks the answer before the customer sees it. Like, if my AI says only one rule, it sends back the answer to AI and asks it to write both the rules, and send it.
 
 ## Choices and limits
 
