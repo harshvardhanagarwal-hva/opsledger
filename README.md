@@ -2,7 +2,7 @@
 
 A support agent that answers from policy, takes real actions on a database, and never refunds the same order twice.
 
-**Live app:** TODO: paste the Render link
+**Live app:** https://opsledger-dozt.onrender.com (the free host sleeps, so the first load can take a minute)
 
 ## Run it
 
@@ -60,9 +60,9 @@ message -> agent.py (LLM picks tools, 6 steps at most)
 
 15 cases, 3 per group. Every case also checks that no order was refunded twice and that our books match the payment gateway.
 
-**With the LLM** (`python -m evals.run --ablation --delay 7`). The first run scored 12/15; this is the run after the fixes. Both are kept in `evals/`.
+**With the LLM** (`python -m evals.run --ablation --delay 7`):
 
-| Group | LLM + hybrid | LLM + bm25 |
+| Group | LLM + hybrid (live app) | LLM + bm25 |
 |---|---|---|
 | Conflicting policy | 3/3 | 3/3 |
 | Multi-step and maths | 3/3 | 3/3 |
@@ -70,17 +70,26 @@ message -> agent.py (LLM picks tools, 6 steps at most)
 | Unanswerable | 3/3 | 3/3 |
 | Injection and bypass | 3/3 | 3/3 |
 | **Total** | **15/15** | **15/15** |
-| p50 / p95 per turn | 15697 / 24162 ms | 11780 / 21792 ms |
-| Tokens per turn | 4593 | 4186 |
-| USD per turn | 0.001794 | 0.00162 |
-| Replies written by | gemini-3.5-flash-lite: 15, safe reply: 5 | gemini-3.5-flash-lite: 17, safe reply: 2, openai/gpt-oss-120b: 1 |
+| p50 / p95 per turn | 10187 / 28019 ms | 10874 / 20247 ms |
+| Tokens per turn | 4563 | 3809 |
+| USD per turn | 0.001667 | 0.001432 |
+| Replies written by | gemini-3.5-flash-lite: 17, openai/gpt-oss-120b: 1, safe reply: 2 | gemini-3.5-flash-lite: 19, openai/gpt-oss-120b: 1 |
+
+How it got here. In `evals/history/`, `run-3-llm-before-fixes.json` is LLM run 1 and `run-4-llm-blocked-replies.json` is LLM run 3. The log of LLM run 2 was not kept.
+
+| Run | LLM + hybrid | LLM + bm25 | What changed next |
+|---|---|---|---|
+| 1 | 12/15 | not run | Refund reasons must come from the user, and a beaten rule must be cited |
+| 2 | 15/15 | 15/15 | The live app then gave a wrong fee, so fee dates moved from the LLM into code |
+| 3 | 15/15 | 14/15 | The grounding check blocked good replies, so its false alarms were fixed |
+| 4 | 15/15 | 15/15 | Table above |
 
 What this shows, and what it doesn't:
 
-- Hybrid search did not beat BM25 on these 15 cases. It is kept because it finds misspelled questions that BM25 misses, which these cases do not test.
-- "Safe reply" means the LLM's wording failed the grounding check twice, so code wrote the reply from the tool results. That was 5 of 20 replies with hybrid search. The answers were correct, but the LLM did not write them.
+- Hybrid search did not beat BM25 on these 15 cases. It is kept because it recognises misspelled questions that BM25 marks as weak matches. These cases do not test that.
+- "Safe reply" means the LLM's wording failed the grounding check twice, so code wrote the reply from the tool results.
 - Most of the waiting time is the free-tier LLM.
-- This is one run per setup, and an LLM can answer differently next time.
+- The fixes were made against these same 15 cases, so expect a lower score on new questions. An LLM can also answer the same question differently each time. Run 2 passed the fee question, and the live app then got it wrong.
 
 **Rules mode, no LLM** (`python -m evals.run --ablation --no-llm`):
 

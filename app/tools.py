@@ -7,6 +7,8 @@ import json
 import re
 import time
 import uuid
+from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -41,6 +43,13 @@ class OrderLookupIn(Strict):
 
 class EligibilityIn(OrderLookupIn):
     reason: rules.Reason
+
+
+class FeeIn(Strict):
+    placed_on: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="Order date as YYYY-MM-DD. Use day 01 if only a month is given.")
+    days_since_delivery: int = Field(ge=0, le=3650)
+    tier: Literal["Standard", "Gold", "Enterprise"] = "Standard"
+    region: Literal["IN", "EU"] = "IN"
 
 
 class EscalateIn(Strict):
@@ -116,6 +125,16 @@ def check_eligibility(ctx: Context, a: EligibilityIn) -> dict:
     return out
 
 
+def quote_restocking_fee(ctx: Context, a: FeeIn) -> dict:
+    try:
+        out = rules.quote_fee(a.tier, a.region, date.fromisoformat(a.placed_on), a.days_since_delivery)
+    except ValueError:
+        return {"error": "placed_on is not a real date."}
+    for cite in re.findall(r"POL-\d\d §\d", " ".join(out["explanation"])):
+        ctx.state["cites"][cite] = retrieval.SECTIONS[cite].text
+    return out | {"assumed": f"{a.tier} account, region {a.region}, placed {a.placed_on}, {a.days_since_delivery} days after delivery"}
+
+
 def propose_refund(ctx: Context, a: EligibilityIn) -> dict:
     out = check_eligibility(ctx, a)
     withdraw(ctx, NoInput())  # a chat has at most one open proposal, and a changed request replaces it
@@ -125,7 +144,7 @@ def propose_refund(ctx: Context, a: EligibilityIn) -> dict:
     action_id = uuid.uuid4().hex
     ctx.conn.execute("INSERT INTO actions VALUES(?,?,?,?,?,?,?,'pending',NULL)",
                      (action_id, ctx.chat_id, a.order_id, a.reason, d.amount, int(d.cancel_shipment), next_key(ctx.conn, a.order_id)))
-    return out | {"status": "WAITING FOR A HUMAN TO CLICK APPROVE. Nothing has been refunded or cancelled yet."}
+    return out | {"status": "Proposal ready. A human must click Approve in the pop-up before anything is refunded or cancelled."}
 
 
 def withdraw(ctx: Context, a: NoInput) -> dict:
@@ -142,6 +161,7 @@ TOOLS = {
     "search_policy": (search_policy, SearchIn, "Search the policy documents. Use for every policy question, even if you think you know."),
     "lookup_order": (lookup_order, OrderLookupIn, "Read one order with its account, shipment and refund."),
     "check_eligibility": (check_eligibility, EligibilityIn, "Decide if an order can be refunded and compute the exact amount. Changes nothing."),
+    "quote_restocking_fee": (quote_restocking_fee, FeeIn, "Work out the restocking fee for a described order with no order ID, from its order date and days since delivery."),
     "propose_refund": (propose_refund, EligibilityIn, "Prepare a refund or cancellation for a human to approve. Use when the user wants it done. Replaces any earlier proposal."),
     "withdraw_proposal": (withdraw, NoInput, "Drop the waiting proposal when the user no longer wants it."),
     "escalate_to_human": (escalate_to_human, EscalateIn, "Open a human ticket when the policies do not answer the question."),

@@ -65,6 +65,8 @@ def load_sections() -> dict[str, Section]:
 
 
 SECTIONS = load_sections()
+# old rule -> the dated addendum section that replaces part of it
+REPLACED_BY = {s.overrides: c for c, s in SECTIONS.items() if s.overrides and "Addendum" in s.title}
 N = len(SECTIONS)
 AVG_LEN = sum(sum(s.words.values()) for s in SECTIONS.values()) / N
 
@@ -128,7 +130,9 @@ def search(query: str, k: int = 3, mode: str | None = None) -> dict:
     top = [c for c, _ in fused.most_common(k)]
     # A section that changes the top hit always comes along, so a conflict can't be missed.
     related = SECTIONS[top[0]].links + [SECTIONS[top[0]].overrides] if top else []
-    linked = [c for c in related if c and c not in top]
+    # Whatever we found, also bring the dated addendum that replaced part of it.
+    related += [REPLACED_BY[c] for c in top + related if c in REPLACED_BY]
+    linked = [c for c in dict.fromkeys(related) if c and c not in top]
     hits = [{"cite": c, "title": SECTIONS[c].title, "text": SECTIONS[c].text,
              "bm25": round(keyword[c], 2), "vector": round(vector.get(c, 0), 2),
              "rrf": round(fused[c], 4), "linked": c in linked, "overrides": SECTIONS[c].overrides} for c in top + linked]

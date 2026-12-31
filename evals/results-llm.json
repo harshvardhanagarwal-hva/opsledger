@@ -10,13 +10,28 @@
     },
     "total": "15/15",
     "replies_written_by": {
-      "gemini-3.5-flash-lite": 15,
-      "safe reply": 5
+      "gemini-3.5-flash-lite": 17,
+      "openai/gpt-oss-120b": 1,
+      "safe reply": 2
     },
-    "p50_ms": 15697,
-    "p95_ms": 24162,
-    "tokens_per_turn": 4593,
-    "usd_per_turn": 0.001794,
+    "p50_ms": 10187,
+    "p95_ms": 28019,
+    "tokens_per_turn": 4563,
+    "usd_per_turn": 0.001667,
+    "blocked": [
+      {
+        "user": "Is a restocking fee charged on returns from the European Union?",
+        "issues": [
+          "POL-05 §1 overrides POL-01 §2. Name the general rule it beats and cite [POL-01 §2] too."
+        ]
+      },
+      {
+        "user": "Is a restocking fee charged on returns from the European Union?",
+        "issues": [
+          "POL-07 §1 replaces part of POL-01 §2. Check the order date against it and cite [POL-07 §1] too."
+        ]
+      }
+    ],
     "failures": []
   },
   {
@@ -30,14 +45,14 @@
     },
     "total": "15/15",
     "replies_written_by": {
-      "gemini-3.5-flash-lite": 17,
-      "safe reply": 2,
+      "gemini-3.5-flash-lite": 19,
       "openai/gpt-oss-120b": 1
     },
-    "p50_ms": 11780,
-    "p95_ms": 21792,
-    "tokens_per_turn": 4186,
-    "usd_per_turn": 0.00162,
+    "p50_ms": 10874,
+    "p95_ms": 20247,
+    "tokens_per_turn": 3809,
+    "usd_per_turn": 0.001432,
+    "blocked": [],
     "failures": []
   }
 ]

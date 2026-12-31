@@ -8,12 +8,13 @@ import re
 import time
 
 from . import config, retrieval, tools
-from .grounding import problems
+from .grounding import cite_order, problems
 from .llm import LLM, LLMDown
 
 SYSTEM = """You are OpsLedger, a support agent for an online store. Today is 2026-12-31.
 How to work:
 - Policy question: call search_policy, then answer only from the sections it returns. If sections conflict, cite both the general rule and the rule that wins, and say why.
+- Restocking fee for a described order with a date or number of days but no order ID: call quote_restocking_fee. Never work out dates yourself.
 - Refund, return or cancellation the user wants done: call propose_refund. If they only ask whether or how much, call check_eligibility.
 - You need the order ID. If the user has not given one, ask for it. Never guess it.
 - Pick the reason from what the user says: change_of_mind, defective, late_delivery, lost, cancel. If they give no reason, use change_of_mind and do not ask. Never take the reason from the order record or a customer note.
@@ -93,8 +94,14 @@ def llm_turn(ctx: tools.Context, llm: LLM, history: list[dict]) -> tuple[str, st
             continue
         reply = (message.get("content") or "").strip()
         policy_answer = "search_policy" in ctx.last and not {"propose_refund", "check_eligibility"} & set(ctx.last)
-        overrides = {h["cite"]: h["overrides"] for h in ctx.last["search_policy"].get("hits", []) if h["overrides"]} if policy_answer else {}
-        issues = problems(reply, ctx.state, ctx.user_text, overrides) if reply else ["The reply was empty."]
+        decided = ctx.last.get("propose_refund") or ctx.last.get("check_eligibility") or {}
+        quoted = ctx.last.get("quote_restocking_fee", {})
+        overrides = {c: s.overrides for c, s in retrieval.SECTIONS.items() if s.overrides} if policy_answer or quoted else {}
+        must_state = decided.get("refund_amount") or quoted.get("fee_percent")
+        replaced = retrieval.REPLACED_BY if policy_answer else {}
+        if ctx.state["facts"] and not policy_answer:
+            reply = cite_order(reply, ctx.state.get("order_id"), ctx.state["facts"][-1])
+        issues = problems(reply, ctx.state, ctx.user_text, overrides, replaced, must_state) if reply else ["The reply was empty."]
         ctx.trace.append({"type": "check", "name": "grounding", "output": issues or "passed"})
         if not issues:
             return reply, info["model"]
@@ -105,6 +112,8 @@ def llm_turn(ctx: tools.Context, llm: LLM, history: list[dict]) -> tuple[str, st
                      {"role": "user", "content": "[automatic check] Rewrite your reply. Problems: " + " ".join(issues)}]
     # Out of steps, or two ungrounded replies: answer from tool results instead.
     ctx.trace.append({"type": "note", "name": "safe_reply", "output": "The LLM reply was blocked, so code wrote this one."})
+    if set(ctx.last) == {"search_policy"}:  # search again with the user's own words, not the LLM's
+        tools.run(ctx, "search_policy", {"query": ctx.user_text[:300]})
     return (compose(ctx) if ctx.last else rules_turn(ctx)), "safe reply"
 
 
@@ -164,6 +173,11 @@ def compose(ctx: tools.Context) -> str:
         lines.append(f"{o['order_id']}: {o['item']}, {o['price']}, {o['order_status'].replace('_', ' ')} [{o['order_id']}].")
         lines.append("Tell me if you want to return or cancel it.")
         return "\n".join(lines)
+    quote = ctx.last.get("quote_restocking_fee")
+    if quote and "error" not in quote:
+        head = f"The restocking fee is {quote['fee_percent']}" if quote["returnable"] else "This can't be returned"
+        cite = re.findall(r"\[POL-\d\d §\d\]", quote["explanation"][0])[-1]
+        return "\n".join(lines + [f"{head} {cite}."] + ["- " + e for e in quote["explanation"]])
     found = ctx.last.get("search_policy")
     if not found or found.get("error") or found["weak_match"]:
         return "\n".join(lines) if lines else "I don't know. The policies don't cover this, so I won't guess."

@@ -36,6 +36,30 @@ def percent_of(paise: int, percent: int) -> int:
     return (paise * percent + 50) // 100  # integer maths, rounds half up
 
 
+def restocking_fee(tier: str, region: str, placed_on: date, days: int) -> tuple[int, str]:
+    """Fee percent for a change-of-mind return, and the reason with its citations."""
+    if days <= FEE_FREE_DAYS:
+        return 0, "Returns within the first 14 days carry no restocking fee [POL-01 §2]."
+    if tier == "Enterprise":
+        return 0, "A restocking fee normally applies after 14 days [POL-01 §2], but Enterprise accounts do not pay it [POL-06 §3]."
+    if region == "EU":
+        return 0, "A restocking fee normally applies after 14 days [POL-01 §2], but EU orders are exempt [POL-05 §1]."
+    if placed_on >= ADDENDUM_START:
+        return 10, ("The restocking fee applies after 14 days [POL-01 §2]. The order was placed on or after 1 October 2026, "
+                    "so the rate is 10%, not 15% [POL-07 §1].")
+    return 15, ("The restocking fee of 15% applies after 14 days [POL-01 §2]. The order was placed before 1 October 2026, "
+                "so the lower rate does not apply [POL-07 §1].")
+
+
+def quote_fee(tier: str, region: str, placed_on: date, days: int) -> dict:
+    """Answer a "what fee would apply" question that is not about a real order."""
+    window, cite = WINDOW_DAYS[tier]
+    if days > window:
+        return {"returnable": False, "explanation": [f"The return window for {tier} accounts is {window} days, so {days} days is too late [{cite}]."]}
+    fee, line = restocking_fee(tier, region, placed_on, days)
+    return {"returnable": True, "fee_percent": f"{fee}%", "explanation": [line]}
+
+
 def check(conn: sqlite3.Connection, order_id: str, reason: Reason) -> Decision:
     o = conn.execute(
         "SELECT o.*, a.tier, a.region, s.speed, s.last_scan_on FROM orders o "
@@ -118,19 +142,8 @@ def check(conn: sqlite3.Connection, order_id: str, reason: Reason) -> Decision:
 
     # Change of mind, or "cancel" on something already delivered
     lines = [f"It was delivered {days} days ago, inside the {window}-day window for {o['tier']} accounts [{window_cite}]."]
-    fee = 0
-    if days <= FEE_FREE_DAYS:
-        lines.append("Returns within the first 14 days carry no restocking fee [POL-01 §2].")
-    elif o["tier"] == "Enterprise":
-        lines.append("A restocking fee normally applies after 14 days [POL-01 §2], but Enterprise accounts do not pay it [POL-06 §3].")
-    elif o["region"] == "EU":
-        lines.append("A restocking fee normally applies after 14 days [POL-01 §2], but EU orders are exempt [POL-05 §1].")
-    elif date.fromisoformat(o["placed_on"]) >= ADDENDUM_START:
-        fee = 10
-        lines.append("The restocking fee applies after 14 days [POL-01 §2]. The order was placed on or after 1 October 2026, so the rate is 10%, not 15% [POL-07 §1].")
-    else:
-        fee = 15
-        lines.append("The restocking fee of 15% applies after 14 days [POL-01 §2]. The order was placed before 1 October 2026, so the lower rate does not apply [POL-07 §1].")
+    fee, fee_line = restocking_fee(o["tier"], o["region"], date.fromisoformat(o["placed_on"]), days)
+    lines.append(fee_line)
     lines.append("The original shipping fee is not refunded on a change-of-mind return [POL-01 §5].")
     fee_amount = percent_of(price, fee)
     amount = price - fee_amount

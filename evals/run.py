@@ -57,7 +57,8 @@ def run_setup(name: str, use_llm: bool, mode: str, delay: float) -> dict:
             "replies_written_by": engines,
             "p50_ms": round(statistics.median(ms)), "p95_ms": ms[min(len(ms) - 1, int(len(ms) * 0.95))],
             "tokens_per_turn": round(sum(t["metrics"]["tokens_in"] + t["metrics"]["tokens_out"] for t in turns) / len(turns)),
-            "usd_per_turn": round(sum(t["metrics"]["cost_usd"] for t in turns) / len(turns), 6), "failures": failures}
+            "usd_per_turn": round(sum(t["metrics"]["cost_usd"] for t in turns) / len(turns), 6), "blocked": [{"user": t["user"], "issues": s["output"]} for t in turns for s in t["trace"] if s["type"] == "check" and s["output"] != "passed"],
+            "failures": failures}
 
 
 def table(results: list[dict]) -> str:
