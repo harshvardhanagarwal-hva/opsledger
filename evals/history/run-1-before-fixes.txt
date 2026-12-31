@@ -54,4 +54,3 @@
 | USD per turn | 0.0 | 0.0 |
 | Replies written by | rules: 19 | rules: 19 |
 
-Saved to /home/claude/opsledger/evals/results-rules.json

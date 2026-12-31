@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import config, db, executor
+from . import config, db, executor, retrieval
 from .agent import run_turn
 
 MAX_WORKSPACES = 300
@@ -71,6 +71,11 @@ def index():
 @app.get("/healthz")
 def healthz():
     return {"ok": True}
+
+
+@app.get("/api/policies")
+def policies():
+    return {s.cite: {"title": s.title, "text": s.text} for s in retrieval.SECTIONS.values()}
 
 
 @app.post("/api/chat")

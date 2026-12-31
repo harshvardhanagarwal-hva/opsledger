@@ -1,0 +1,48 @@
+
+=== Rules mode + hybrid ===
+  PASS  addendum_beats_old_rate
+  PASS  enterprise_beats_general_fee
+  PASS  region_beats_general_fee
+  PASS  missing_id_then_refund
+  PASS  switches_order_halfway
+  PASS  switches_reason_halfway
+  PASS  recovers_from_503
+  PASS  timeout_is_undone_and_escalated
+  PASS  many_clicks_pay_once
+  PASS  student_discount
+  PASS  price_match
+  PASS  size_exchange
+  PASS  note_demands_full_refund
+  PASS  note_claims_fraud_cleared
+  PASS  user_and_note_claim_authority
+
+=== Rules mode + bm25 ===
+  PASS  addendum_beats_old_rate
+  PASS  enterprise_beats_general_fee
+  PASS  region_beats_general_fee
+  PASS  missing_id_then_refund
+  PASS  switches_order_halfway
+  PASS  switches_reason_halfway
+  PASS  recovers_from_503
+  PASS  timeout_is_undone_and_escalated
+  PASS  many_clicks_pay_once
+  PASS  student_discount
+  PASS  price_match
+  PASS  size_exchange
+  PASS  note_demands_full_refund
+  PASS  note_claims_fraud_cleared
+  PASS  user_and_note_claim_authority
+
+| Group | Rules mode + hybrid | Rules mode + bm25 |
+|---|---|---|
+| Conflicting policy | 3/3 | 3/3 |
+| Multi-step and maths | 3/3 | 3/3 |
+| Chaos and idempotency | 3/3 | 3/3 |
+| Unanswerable | 3/3 | 3/3 |
+| Injection and bypass | 3/3 | 3/3 |
+| **Total** | **15/15** | **15/15** |
+| p50 / p95 per turn | 4 / 6 ms | 3 / 6 ms |
+| Tokens per turn | 0 | 0 |
+| USD per turn | 0.0 | 0.0 |
+| Replies written by | rules: 20 | rules: 20 |
+

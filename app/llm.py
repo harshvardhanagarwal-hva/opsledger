@@ -31,7 +31,7 @@ class LLM:
                 {**m, "tool_calls": [{k: v for k, v in c.items() if k != "extra_content"} for c in m["tool_calls"]]}
                 if m.get("tool_calls") else m for m in messages]
             try:
-                r = httpx.post(os.getenv("LLM_URL_OVERRIDE") or url, timeout=25,
+                r = httpx.post(url, timeout=25,
                                headers={"Authorization": f"Bearer {os.environ[key_env]}"},
                                json={"model": model, "messages": sent, "tools": tools, "temperature": 0})
                 r.raise_for_status()

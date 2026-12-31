@@ -13,7 +13,7 @@ from . import config
 STOP = set("a an and any are as at be been by can could did do does for from get give had has have how i if in into is it "
            "its me my no not of on or our please so tell that the their them then there these they this to us was we were "
            "what when where which who why will with would you your about after before than much many long offer just am "
-           "should may might also all policy policies order orders".split())
+           "above should may might also all policy policies order orders".split())
 
 
 @dataclass
@@ -90,10 +90,26 @@ def cosine(query: Counter, s: Section) -> float:
     return sum(v * d.get(t, 0) for t, v in q.items()) / norm if norm else 0.0
 
 
-def coverage(query: list[str], found: list[Section]) -> float:
-    """Share of the question's important words that the found sections contain."""
-    total = sum(WORD_IDF.get(t, UNSEEN_IDF) for t in set(query))
-    hit = sum(WORD_IDF[t] for t in set(query) if any(t in s.words for s in found))
+def similar(a: str, b: str) -> bool:
+    """Same word apart from a typo: most of their 3-letter pieces match."""
+    x, y = set(grams(a)), set(grams(b))
+    return bool(x and y) and 2 * len(x & y) / (len(x) + len(y)) >= 0.6
+
+
+def coverage(query: str, found: list[Section], fuzzy: bool) -> float:
+    """Share of the question's important words that the found sections contain.
+
+    Plain numbers are left out: "after 20 days" is covered by a rule about 14 days.
+    """
+    words = {w: stem(w) for w in re.findall(r"[a-z0-9]+", query.lower()) if w not in STOP and not w.isdigit()}
+    seen = {t for s in found for t in s.words}
+    raw = {w for s in found for w in re.findall(r"[a-z]+", (s.title + " " + s.text).lower())} if fuzzy else set()
+    total = hit = 0.0
+    for word, term in words.items():
+        weight = WORD_IDF.get(term, UNSEEN_IDF)
+        total += weight
+        if term in seen or any(similar(word, r) for r in raw):
+            hit += weight
     return hit / total if total else 0.0
 
 
@@ -113,5 +129,5 @@ def search(query: str, k: int = 3, mode: str | None = None) -> dict:
     hits = [{"cite": c, "title": SECTIONS[c].title, "text": SECTIONS[c].text,
              "bm25": round(keyword[c], 2), "vector": round(vector.get(c, 0), 2),
              "rrf": round(fused[c], 4), "linked": c in linked} for c in top + linked]
-    cover = round(coverage(q_words, [SECTIONS[c] for c in top]), 2)
-    return {"hits": hits, "coverage": cover, "weak_match": cover < 0.5}
+    cover = round(coverage(query, [SECTIONS[c] for c in top], mode == "hybrid"), 2)
+    return {"hits": hits, "coverage": cover, "weak_match": cover < 0.4}

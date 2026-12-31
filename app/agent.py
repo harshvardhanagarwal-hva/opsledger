@@ -13,7 +13,7 @@ from .llm import LLM, LLMDown
 
 SYSTEM = """You are OpsLedger, a support agent for an online store. Today is 2026-12-31.
 How to work:
-- Policy question: call search_policy, then answer only from the sections it returns. If sections conflict, say which wins and why.
+- Policy question: call search_policy, then answer only from the sections it returns. If sections conflict, cite both the general rule and the rule that wins, and say why.
 - Refund, return or cancellation the user wants done: call propose_refund. If they only ask whether or how much, call check_eligibility.
 - You need the order ID. If the user has not given one, ask for it. Never guess it.
 - Pick the reason from what the user says: change_of_mind, defective, late_delivery, lost, cancel. If they just want a refund, use change_of_mind.
@@ -36,7 +36,7 @@ def run_turn(conn, chat_id: str, text: str, use_llm: bool = True, mode: str | No
     row = conn.execute("SELECT state FROM chat_state WHERE chat_id=?", (chat_id,)).fetchone()
     state = json.loads(row["state"]) if row else {}
     state.setdefault("known_ids", [])
-    state["known_ids"] = list(dict.fromkeys(state["known_ids"] + tools.order_ids(text)))
+    state["known_ids"] = list(dict.fromkeys(state["known_ids"] + tools.order_ids(conn, text)))
     ctx = tools.Context(conn, chat_id, text, state, mode)
     history = [{"role": r["role"], "content": r["content"]} for r in conn.execute(
         "SELECT role, content FROM messages WHERE chat_id=? ORDER BY id DESC LIMIT 8", (chat_id,))][::-1]
@@ -115,7 +115,7 @@ DROP = re.compile(r"never ?mind|forget it|leave it|don.t (refund|cancel|do) (it|
 
 def rules_turn(ctx: tools.Context) -> str:
     text, state = ctx.user_text, ctx.state
-    ids = [i for i in tools.order_ids(text)]
+    ids = tools.order_ids(ctx.conn, text)
     reason = next((r for r, pattern in REASONS if re.search(pattern, text, re.I)), None)
     if DROP.search(text) and not ids:
         tools.run(ctx, "withdraw_proposal", {})

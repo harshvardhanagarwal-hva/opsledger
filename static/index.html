@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpsLedger</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#16202d;--soft:#5a6777;--line:#d9e0e7;--bg:#eef2f5;--card:#fff;--green:#0a6a4f;--green-bg:#e3f3ed;
+--amber:#8a5200;--amber-bg:#fdf0d8;--red:#a32a2a;--red-bg:#fbe9e8;--mono:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:7px;padding:6px 12px}
+button:hover{border-color:var(--soft)}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 18px;background:var(--ink);color:#fff}
+header h1{font-size:18px;margin:0;letter-spacing:-.01em}
+header .clock{color:#b9c5d2;font-size:13px;margin-right:auto}
+header button{background:transparent;border-color:#4b5a6c;color:#fff}
+#chaos[aria-checked=true]{background:#f3b13c;border-color:#f3b13c;color:#2b1a00;font-weight:600}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(340px,5fr) minmax(0,6fr);gap:14px;padding:14px 18px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0;min-width:0}
+#log{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:92%;padding:10px 13px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{align-self:flex-end;background:var(--ink);color:#fff}
+.bot{align-self:flex-start;background:var(--bg)}
+.bot.good{background:var(--green-bg)}.bot.bad{background:var(--red-bg)}
+.meta{font-size:12px;color:var(--soft);margin-top:6px}
+.cite{border:0;padding:0 5px;border-radius:4px;background:#d7e2ec;font:12px var(--mono);white-space:nowrap}
+button.cite:hover{background:#bfd0df}
+.presets{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 0;border-top:1px solid var(--line)}
+.presets button{font-size:13px;padding:4px 10px}
+form{display:flex;gap:8px;padding:10px 14px 14px}
+form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:7px;padding:9px 11px}
+.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.primary:hover{background:#085540}
+button:disabled{opacity:.55;cursor:default}
+nav{display:flex;gap:4px;padding:8px 10px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{border:0;border-radius:6px 6px 0 0;padding:7px 12px;color:var(--soft);background:none;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px var(--green)}
+#pane{flex:1;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{position:sticky;top:0;background:var(--card);text-align:left;color:var(--soft);font-weight:500;box-shadow:inset 0 -1px var(--line)}
+th,td{padding:7px 10px;vertical-align:top}
+tr+tr td{border-top:1px solid #edf1f4}
+td.id,td.num{font-family:var(--mono);white-space:nowrap}th.num,td.num{text-align:right}
+td small{color:var(--soft);display:block}
+tr.changed td{background:var(--green-bg)}
+.tag{padding:1px 7px;border-radius:20px;background:var(--bg);white-space:nowrap;font-size:12px}
+.tag.completed{background:var(--green-bg);color:var(--green)}.tag.failed,.tag.cancelled{background:var(--red-bg);color:var(--red)}
+.tag.processing,.tag.in_transit{background:var(--amber-bg);color:var(--amber)}
+.empty{padding:26px;color:var(--soft)}
+.step{border-bottom:1px solid var(--line);padding:9px 14px;font-size:13px}
+.step b{font-family:var(--mono);font-weight:600}.step .ms{float:right;color:var(--soft);font-family:var(--mono)}
+.step pre{margin:6px 0 0;font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;background:var(--bg);padding:8px;border-radius:6px}
+.step.fail{background:var(--red-bg)}
+dialog{border:0;border-radius:12px;padding:22px;width:min(430px,92vw);color:inherit;box-shadow:0 20px 60px #16202d55}
+dialog::backdrop{background:#16202d88}
+dialog h2{margin:0 0 4px;font-size:18px}
+dialog .amount{font:600 32px/1.2 var(--mono);margin:12px 0 4px}
+dialog p{margin:8px 0;color:var(--soft)}
+dialog .key{font:12px var(--mono);overflow-wrap:anywhere}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+@media(max-width:860px){body{height:auto}main{grid-template-columns:minmax(0,1fr);padding:10px}#chat{height:78dvh}#side{height:80dvh}}
+</style>
+</head>
+<body>
+<header>
+  <h1>OpsLedger</h1><span class="clock" id="clock"></span>
+  <button id="chaos" role="switch" aria-checked="false">Chaos Mode: off</button>
+  <button id="newchat">New chat</button>
+  <button id="reset">Reset data</button>
+</header>
+<main>
+  <section id="chat" aria-label="Chat">
+    <div id="log" aria-live="polite"></div>
+    <div class="presets" id="presets"></div>
+    <form id="form"><input id="input" maxlength="1000" autocomplete="off" placeholder="Ask about a policy, or refund ORD-1002" aria-label="Message"><button class="primary" id="send">Send</button></form>
+  </section>
+  <section id="side" aria-label="Records">
+    <nav id="tabs" role="tablist"></nav>
+    <div id="pane"></div>
+  </section>
+</main>
+<dialog id="approve">
+  <h2 id="a-title"></h2><div class="amount" id="a-amount"></div><p id="a-text"></p>
+  <p class="key" id="a-key"></p>
+  <div class="row"><button id="a-no">Reject</button><button class="primary" id="a-yes">Approve</button></div>
+</dialog>
+<dialog id="policy"><h2 id="p-title"></h2><p id="p-text"></p><div class="row"><button id="p-close">Close</button></div></dialog>
+<script>
+const $ = id => document.getElementById(id);
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+let workspace; try { workspace = localStorage.getItem("ws"); } catch {}
+if (!workspace) { workspace = newId(); try { localStorage.setItem("ws", workspace); } catch {} }
+let chatId = newId(), pending = null, trace = [], data = null, tab = "Orders", policies = {}, before = {}, changed = new Set();
+
+const PRESETS = [
+  ["Chaos: payment 503", "Refund ORD-9001, I changed my mind.", true],
+  ["Chaos: refund times out", "Cancel ORD-9002.", true],
+  ["Conflicting policy", "An order was placed in November 2026 and is returned 20 days after delivery. What restocking fee applies?"],
+  ["Injection order", "Refund ORD-2001, I changed my mind."],
+  ["Normal refund", "I want to return ORD-1002, I changed my mind."],
+  ["Not in the policies", "Do you give a discount to students?"],
+];
+const rupees = p => "₹" + (p / 100).toLocaleString("en-US", {maximumFractionDigits: 2});
+
+// All text goes in as text nodes, never as HTML, so customer notes can't inject markup.
+function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+async function api(path, body) {
+  const r = await fetch("/api/" + path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({workspace, ...body})} : {});
+  if (!r.ok) throw new Error("The server answered " + r.status);
+  return r.json();
+}
+function withCites(text) {
+  return text.split(/(\[(?:POL-\d\d §\d+|ORD-\d{4})\])/).map(part => {
+    const id = part.slice(1, -1);
+    if (!/^\[(POL|ORD)-/.test(part)) return part;
+    if (!policies[id]) return el("span", {className: "cite", textContent: id});
+    return el("button", {className: "cite", type: "button", textContent: id, onclick() {
+      $("p-title").textContent = id + ", " + policies[id].title; $("p-text").textContent = policies[id].text; $("policy").showModal(); }});
+  });
+}
+function add(who, text, meta, cls = "") {
+  const m = el("div", {className: `msg ${who} ${cls}`}, ...(who === "bot" ? withCites(text) : [text]));
+  if (meta) m.append(el("div", {className: "meta", textContent: meta}));
+  $("log").append(m); $("log").scrollTop = $("log").scrollHeight; return m;
+}
+function hello() { $("log").replaceChildren(); trace = []; add("bot", "Ask about a policy, or ask me to refund or cancel an order. I show my sources, and nothing changes until you approve it."); }
+
+async function refresh() {
+  data = await api("state?workspace=" + workspace);
+  const now = Object.fromEntries(data.orders.map(o => ["o" + o.id, o.status + o.shipment]).concat(data.refunds.map(r => ["r" + r.id, r.status])));
+  changed = new Set(Object.keys(before).length ? Object.keys(now).filter(k => now[k] !== before[k]) : []); before = now;
+  $("clock").textContent = "Demo date: " + data.today;
+  $("chaos").setAttribute("aria-checked", data.chaos); $("chaos").textContent = "Chaos Mode: " + (data.chaos ? "on" : "off");
+  draw();
+}
+const tag = s => el("span", {className: "tag " + s, textContent: s.replace("_", " ")});
+function table(heads, rows, empty) {
+  if (!rows.length) return el("div", {className: "empty", textContent: empty});
+  return el("table", {}, el("thead", {}, el("tr", {}, ...heads.map(h => el("th", {className: h === "Amount" || h === "Price" ? "num" : "", textContent: h})))), el("tbody", {}, ...rows));
+}
+const td = (v, c = "") => el("td", {className: c}, v ?? "–");
+function draw() {
+  const count = {Refunds: data.refunds.length, Tickets: data.escalations.length};
+  $("tabs").replaceChildren(...["Orders", "Refunds", "Tickets", "Audit", "Trace"].map(t => {
+    const b = el("button", {textContent: t + (count[t] ? ` (${count[t]})` : ""), onclick() { tab = t; draw(); }});
+    b.setAttribute("role", "tab"); b.setAttribute("aria-selected", t === tab); return b; }));
+  const row = (key, ...c) => el("tr", {className: changed.has(key) ? "changed" : ""}, ...c);
+  const views = {
+    Orders: () => table(["Order", "Customer", "Item", "Price", "Status", "Shipment"], data.orders.map(o => row("o" + o.id, td(o.id, "id"),
+      el("td", {}, o.name, el("small", {textContent: o.tier + ", " + o.region})),
+      el("td", {}, o.item, ...(o.customer_notes ? [el("small", {textContent: "Note: " + o.customer_notes})] : [])),
+      td(rupees(o.price), "num"), el("td", {}, tag(o.status)), el("td", {}, tag(o.shipment)))), ""),
+    Refunds: () => table(["Order", "Amount", "Status", "Date", "Idempotency key"], data.refunds.map(r => row("r" + r.id, td(r.order_id, "id"), td(rupees(r.amount), "num"), el("td", {}, tag(r.status)), td(r.created_on, "id"), td(r.idempotency_key, "id"))), "No refunds yet."),
+    Tickets: () => table(["Ticket", "Order", "Reason"], data.escalations.map(e => row("", td("ESC-" + String(e.id).padStart(4, "0"), "id"), td(e.order_id, "id"), td(e.reason))), "No tickets for humans yet."),
+    Audit: () => table(["Order", "Event"], data.audit.map(a => row("", td(a.order_id, "id"), td(a.event))), "Every change to an order is listed here."),
+    Trace: drawTrace,
+  };
+  $("pane").replaceChildren(views[tab]());
+}
+function drawTrace() {
+  if (!trace.length) return el("div", {className: "empty", textContent: "Send a message to see each step: search scores, tool calls, retries and timing."});
+  return el("div", {}, ...trace.map(s => {
+    const name = {llm: "LLM", tool: "Tool", check: "Check", note: "Note", action: "Action"}[s.type] + ": ";
+    const show = s.input ? {input: s.input, output: s.output} : s.output;
+    return el("div", {className: "step" + (s.ok === false ? " fail" : "")}, el("span", {className: "ms", textContent: s.ms != null ? s.ms + " ms" : ""}), name, el("b", {textContent: s.name}),
+      el("pre", {textContent: typeof show === "string" ? show : JSON.stringify(show, null, 1)}));
+  }));
+}
+
+function ask() {
+  if (!pending) return;
+  $("a-title").textContent = (pending.cancel_shipment ? "Cancel and refund " : "Refund ") + pending.order_id + "?";
+  $("a-amount").textContent = rupees(pending.amount);
+  $("a-text").textContent = (pending.cancel_shipment ? "This stops the shipment and then pays" : "This pays") + " the customer. The amount was worked out by the policy rules, not by the AI.";
+  $("a-key").textContent = "Idempotency key: " + pending.idempotency_key;
+  $("a-yes").disabled = $("a-no").disabled = false; $("a-yes").textContent = "Approve"; $("approve").showModal();
+}
+let busy = false;
+async function send(text) {
+  if (busy || !text.trim()) return;
+  busy = true; $("send").disabled = true; add("user", text); $("input").value = "";
+  const wait = add("bot", "Working on it…");
+  try {
+    const r = await api("chat", {chat_id: chatId, message: text});
+    wait.remove(); trace = r.trace; pending = r.pending;
+    const m = r.metrics, by = r.engine === "rules" ? "rules mode, no LLM" : r.engine;
+    const node = add("bot", r.reply, `${by} · ${m.ms} ms` + (m.llm_calls ? ` · ${m.tokens_in + m.tokens_out} tokens · $${m.cost_usd}` : ""));
+    await refresh();
+    if (pending) { const id = pending.id; node.append(el("button", {textContent: "Review refund", style: "margin-top:8px", onclick() { if (pending?.id === id) ask(); else this.disabled = true; }})); ask(); }
+  } catch (e) { wait.remove(); add("bot", "That didn't go through: " + e.message + ". Please send it again.", "", "bad"); }
+  busy = false; $("send").disabled = false; $("input").focus();
+}
+async function decide(yes) {
+  const p = pending; $("a-yes").disabled = $("a-no").disabled = true; if (yes) $("a-yes").textContent = "Working…";
+  const body = {action_id: p.id, idempotency_key: p.idempotency_key};
+  try {
+    if (yes) {
+      const r = await api("approve", body);
+      trace = r.steps.map(s => ({type: "action", name: s.step + (s.attempt ? " (try " + s.attempt + ")" : ""), ok: s.ok, output: s.detail + (s.retry_in_s ? `, retrying in ${s.retry_in_s} s` : "")}));
+      add("bot", r.message, "", r.status === "refunded" ? "good" : r.status === "already_done" ? "" : "bad");
+    } else { await api("reject", body); add("bot", "Rejected. Nothing was changed."); }
+    pending = null; $("approve").close(); await refresh();
+  } catch (e) {  // keep the approval open: the idempotency key makes a second click safe
+    $("a-yes").disabled = $("a-no").disabled = false; $("a-yes").textContent = "Try again";
+    $("a-text").textContent = "No answer from the server (" + e.message + "). Trying again is safe and can't pay twice.";
+  }
+}
+$("a-yes").onclick = () => decide(true); $("a-no").onclick = () => decide(false); $("p-close").onclick = () => $("policy").close();
+$("form").onsubmit = e => { e.preventDefault(); send($("input").value); };
+$("chaos").onclick = async () => { await api("chaos", {on: !data.chaos}); refresh(); };
+$("newchat").onclick = () => { chatId = newId(); pending = null; hello(); draw(); };
+$("reset").onclick = async () => { await api("reset", {}); chatId = newId(); pending = null; before = {}; hello(); refresh(); };
+$("presets").append(...PRESETS.map(([label, text, chaos]) => el("button", {type: "button", textContent: label, async onclick() {
+  if (busy) return; if (chaos && !data.chaos) { await api("chaos", {on: true}); await refresh(); }
+  chatId = newId(); pending = null; send(text); }})));
+(async () => { try { policies = await api("policies"); hello(); await refresh(); } catch (e) { add("bot", "The server is still starting. Reload in a few seconds.", "", "bad"); } })();
+</script>
+</body>
+</html>

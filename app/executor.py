@@ -117,10 +117,11 @@ def approve(conn: sqlite3.Connection, req: RefundIn) -> RefundOut:
 
 def settle(conn, order_id: str, key: str, amount: int, cancelled: bool, paid: bool, steps: list[dict]) -> RefundOut:
     """Bring the order to one clear end state: refunded, or fully undone and escalated."""
+    confirmed_late = False
     if not paid:
         # We don't know if a timed-out payment went through, so ask the gateway to
         # void the key. If it was already paid, void tells us and we finish normally.
-        paid = gateway_void(conn, key) == "paid"
+        paid = confirmed_late = gateway_void(conn, key) == "paid"
         steps.append({"step": "void_or_confirm", "ok": True, "detail": "was already paid" if paid else "payment voided"})
     conn.execute("BEGIN IMMEDIATE")
     if paid:
@@ -131,6 +132,8 @@ def settle(conn, order_id: str, key: str, amount: int, cancelled: bool, paid: bo
         conn.execute("COMMIT")
         tries = sum(1 for s in steps if s["step"] == "pay")
         retried = f" The payment service failed at first and went through on try {tries}." if tries > 1 else ""
+        if confirmed_late:
+            retried = " The payment service did not reply, but I checked and it had paid once."
         stopped = " The shipment was stopped." if cancelled else ""
         return RefundOut(status="refunded", order_id=order_id, steps=steps,
                          message=f"Done. {inr(amount)} has been refunded for {order_id}.{stopped}{retried}")

@@ -137,9 +137,15 @@ def specs() -> list[dict]:
             for n, (_, m, d) in TOOLS.items()]
 
 
-def order_ids(text: str) -> list[str]:
-    """Order numbers a person typed: ORD-1002, ord 1002, or a bare 1002."""
-    return [f"ORD-{m}" for m in re.findall(r"(?<![\d₹,.])(?:ORD[-\s]?)?((?:10|20|90)\d\d)(?![\d,%])", text, re.I)]
+def order_ids(conn, text: str) -> list[str]:
+    """Order numbers a person typed. ORD-1002 always counts. A bare 1002 counts only
+    if that order exists, so a year such as 2026 is not mistaken for an order."""
+    found = []
+    for prefix, number in re.findall(r"\b(ORD[-\s]?)?(\d{4})\b", text, re.I):
+        oid = f"ORD-{number}"
+        if prefix or conn.execute("SELECT 1 FROM orders WHERE id=?", (oid,)).fetchone():
+            found.append(oid)
+    return found
 
 
 def run(ctx: Context, name: str, args: dict) -> dict:
